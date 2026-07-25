@@ -1,45 +1,51 @@
 # Jarvis Local Agent Blueprint
 
-RTX 4080 SUPER 16 GB sinifi Windows bilgisayarlarda yerelde calisan bir Jarvis
-asistani kurmak icin tekrar uygulanabilir rehber ve prompt paketi.
+A reusable, machine-agnostic blueprint for building your own local "Jarvis"
+assistant: a voice/browser interface backed by a local LLM, with optional
+cloud fallback, TTS, memory, and MCP tool connections.
 
-## Hedef mimari
+This repo is designed to be **read by an AI agent** (Claude Code, Cursor,
+Copilot CLI, etc.), not just by humans.
 
-`Tarayici/ses arayuzu -> yerel bridge -> Ollama -> Qwen -> yanit/TTS`
+## How to use this repo
 
-Yerel cekirdek varsayilan olarak Qwen3 14B kullanir. Bu model yaklasik 9.3 GB
-yer kaplar ve 16 GB VRAM'de dengeli bir secimdir. Gorsel yorumlama icin istege
-bagli Qwen3.5 9B eklenir.
+1. Open your AI coding agent on your own computer.
+2. Point it at this repository and say:
 
-## Hizli kurulum
+   > Read AGENT_SETUP.md in this repo and follow it. Interview me, inspect my
+   > system, and set up my local Jarvis step by step.
 
-1. Ollama'yi kurun.
-2. `OLLAMA_MODELS` ortam degiskenini `D:\Dev\AI\OllamaModels` yapin.
-3. `ollama pull qwen3:14b` komutuyla ana modeli indirin.
-4. Gorsel anlama gerekirse `ollama pull qwen3.5:9b` calistirin.
-5. Kendi bridge veya arayuzunuzu Ollama'nin yerel `/api/chat` ucuna baglayin.
+3. The agent will detect your hardware, ask you a few questions about your
+   goals, recommend the right models and tools for **your** machine, and
+   install everything with your approval at each step.
 
-## Model secimi
+## Target architecture
 
-| Is | Model | Neden |
-| --- | --- | --- |
-| Genel sohbet, planlama, kisa agent gorevleri | `qwen3:14b` | Kalite ve VRAM dengesi |
-| Ekran gorseli, UI, referans gorsel yorumu | `qwen3.5:9b` | Multimodal ve daha hafif |
-| Yogun kodlama veya karmaşik karar | Bulut modeli | Yerel VRAM'i mesgul etmez |
+```
+Browser / voice UI  ->  local bridge (HTTP server)  ->  LLM backend
+                                                        |- local: Ollama + open model
+                                                        '- cloud: your agent CLI / API
+Reply  ->  TTS (local, cloud, or browser speech)  ->  speakers
+```
 
-## Guvenlik sinirlari
+Every component is optional and swappable. The blueprint scales from
+"CPU-only laptop using a cloud agent as the brain" up to "24 GB GPU running
+everything locally".
 
-- API'yi internete acmayin; localhost ile sinirli tutun.
-- Anahtarlari ortam degiskeninde saklayin; depoya eklemeyin.
-- MCP'leri once read-only kurun; yazma yetkisini ayri, dogrulanmis adimda ekleyin.
-- Blender, Unreal ve video araclarini dar kapsamli MCP araclariyla baglayin.
+## What's inside
 
-## Sonraki asamalar
+| File | Purpose |
+| --- | --- |
+| `AGENT_SETUP.md` | The interactive runbook your AI agent follows: system detection, interview questions, model selection tables, install steps, security gates. |
+| `SYSTEM_PROMPT.md` | A customizable system prompt template for your Jarvis persona. |
 
-1. Ses: Whisper veya tarayici STT, yerel TTS.
-2. Hafiza: embeddings + yerel vektor veritabani; proje notlari ayri indeks.
-3. MCP: dosya okuma, GitHub, Blender/Unreal, sonra yalniz gerekli yazma islemleri.
-4. Otomasyon: YouTube/video akisini onay kapili bir kuyrukla calistirin.
+## Core principles
 
-Sistem promptunun calisma kopyasi [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md)
-dosyasindadir.
+- **Detect, don't assume.** The agent inspects OS, GPU, VRAM, RAM, and disk
+  before recommending anything.
+- **Ask, then act.** Purpose shapes the stack: a coding assistant, a home
+  dashboard, and a content-production copilot need different tools.
+- **Read-only first.** Every capability starts read-only. Write access,
+  connectors, and automation are added one at a time, verified, then trusted.
+- **Local by default, localhost only.** No API exposed to the internet, no
+  keys committed to the repo, secrets live in environment variables.
