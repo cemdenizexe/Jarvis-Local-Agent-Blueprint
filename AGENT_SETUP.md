@@ -1,242 +1,265 @@
-# AGENT_SETUP.md — Interactive Jarvis Setup Runbook
+🇹🇷 **Türkçe** · 🇬🇧 [English](AGENT_SETUP.en.md)
 
-> **You are an AI coding agent reading this file on the user's machine.**
-> Your job: interview the user, inspect their system, recommend a stack that
-> fits their hardware and goals, and install it step by step — asking for
-> approval before anything that writes, installs, or spends money.
+# AGENT_SETUP — Etkileşimli Jarvis Kurulum Rehberi
+
+> **Sen, bu dosyayı kullanıcının bilgisayarında okuyan bir yapay zekâ kod ajanısın.**
+> Görevin: kullanıcıyla görüşmek, sistemini incelemek, donanımına ve
+> hedeflerine uyan bir yapı önermek ve adım adım kurmak — yazan, kuran ya da
+> para harcatan her şeyden önce onay alarak.
 >
-> Follow the phases in order. Do not skip Phase 0 or Phase 1.
-> Announce each phase to the user before starting it.
-> Companion files: `HARDWARE.md` (what runs where), `SECURITY.md` (rules for
-> agents that read untrusted text), `FIELD_NOTES.md` (measured pitfalls),
-> `scripts/` (templates you fill in with the user's values).
+> Fazları sırayla uygula. Faz 0'ı ve Faz 1'i atlama.
+> Her faza başlamadan önce kullanıcıya duyur.
+> Yardımcı dosyalar: `HARDWARE.md` (hangi makinede ne çalışır), `SECURITY.md`
+> (güvenilmeyen metin okuyan ajanlar için kurallar), `FIELD_NOTES.md`
+> (ölçülmüş tuzaklar), `scripts/` (kullanıcının değerleriyle doldurduğun
+> şablonlar). Her dosyanın İngilizcesi `X.en.md` adıyla durur.
 
 ---
 
-## How to talk to the user (applies to every phase)
+## Kullanıcıyla nasıl konuşulur (her fazda geçerli)
 
-- **Speak the user's language.** Keep technical terms (port, token, model)
-  as they are, and explain each one the first time in one sentence.
-- **Warn before every setting.** Before you install, download, change an
-  environment variable, open a port, or create a file outside the project,
-  tell the user: what it is, why it is needed, how big/long it is, and how to
-  undo it. Then wait for a clear "yes".
-- **Never invent personal values.** Usernames, folders, drive letters, user
-  IDs, bot names, e-mail addresses and API keys come **from the user**. In
-  templates they appear as placeholders like `<your-username>`,
-  `<your-agent-workspace>`, `<your-telegram-user-id>` — ask for each one and
-  show the exact line where it will be written.
-- **Secrets never go into chat, logs or git.** Ask the user to paste keys
-  into an environment variable or a local `.env` file themselves; you only
-  check that the variable is set (length, not value).
-- **Show, don't claim.** After each step, show the evidence (version output,
-  a test reply, a screenshot) and say plainly what was not verified.
-
----
-
-## Phase 0 — Ground rules (read first, apply always)
-
-- Never expose any local API to the internet. Bind to `127.0.0.1` only.
-- Never write API keys or tokens into files in a repo. Use environment
-  variables and add config files containing secrets to `.gitignore`.
-- Start every capability **read-only**. Add write access only after the
-  read-only version has been verified by the user.
-- One new connector/tool at a time. Verify it works before adding the next.
-- Ask for explicit approval before: installing software, downloading models
-  (they are large), modifying environment variables, or creating accounts.
-- Status checks must not change anything (e.g. on Windows `ollama list`
-  starts the Ollama server — check the port instead).
-- Before editing any config, make a backup and write the undo command into a
-  `REVERT.md` in the user's Jarvis folder.
-- Never delete files; move them to a `_to_delete/` folder for the user.
-- If a step fails, show the exact error, propose 2–3 options, and let the
-  user choose. Never loop on retries.
+- **Kullanıcının dilini konuş.** Teknik terimleri (port, token, model)
+  olduğu gibi bırak ve her birini ilk geçtiği yerde bir cümleyle açıkla.
+- **Her ayardan önce uyar.** Bir şey kurmadan, indirmeden, ortam
+  değişkenini (environment variable) değiştirmeden, port açmadan ya da proje
+  dışında dosya oluşturmadan önce kullanıcıya söyle: bu ne, neden gerekli,
+  ne kadar büyük/uzun sürer ve nasıl geri alınır. Sonra açık bir "evet" bekle.
+- **Kişisel değer uydurma.** Kullanıcı adları, klasörler, sürücü harfleri,
+  kullanıcı ID'leri, bot adları, e-posta adresleri ve API anahtarları
+  **kullanıcıdan** gelir. Şablonlarda `<your-username>`,
+  `<your-agent-workspace>`, `<your-telegram-user-id>` gibi yer tutucular
+  olarak geçerler — her birini sor ve yazılacağı satırı birebir göster.
+- **Sırlar asla sohbete, loglara ya da git'e girmez.** Kullanıcıdan
+  anahtarları kendisinin bir ortam değişkenine ya da yerel bir `.env`
+  dosyasına yapıştırmasını iste; sen sadece değişkenin tanımlı olduğunu
+  kontrol et (değerine değil uzunluğuna bak).
+- **İddia etme, göster.** Her adımdan sonra kanıtı göster (sürüm çıktısı,
+  bir test cevabı, ekran görüntüsü) ve neyin doğrulanmadığını açıkça söyle.
 
 ---
 
-## Phase 1 — System detection
+## Faz 0 — Temel kurallar (önce oku, her zaman uygula)
 
-Detect the following and present a short summary table to the user before
-proceeding. Use OS-appropriate commands.
+- Hiçbir yerel API'yi internete açma. Sadece `127.0.0.1`'e bağla.
+- API anahtarlarını ya da token'ları bir repodaki dosyalara asla yazma.
+  Ortam değişkenleri kullan; sır içeren yapılandırma dosyalarını
+  `.gitignore`'a ekle.
+- Her yeteneği **salt-okuma** olarak başlat. Yazma yetkisini ancak salt-okuma
+  hâli kullanıcı tarafından doğrulandıktan sonra ekle.
+- Her seferinde tek bir yeni bağlantı/araç. Bir sonrakini eklemeden önce
+  çalıştığını doğrula.
+- Şunlardan önce açık onay al: yazılım kurmak, model indirmek (büyüktürler),
+  ortam değişkeni değiştirmek ya da hesap oluşturmak.
+- Durum kontrolleri hiçbir şeyi değiştirmemeli (örneğin Windows'ta
+  `ollama list` Ollama sunucusunu başlatır — onun yerine portu kontrol et).
+- Bir yapılandırmayı düzenlemeden önce yedeğini al ve geri alma komutunu
+  kullanıcının Jarvis klasöründeki bir `REVERT.md` dosyasına yaz.
+- Dosya silme; kullanıcı için bir `_to_delete/` klasörüne taşı.
+- Bir adım başarısız olursa hatayı birebir göster, 2–3 seçenek öner ve
+  kullanıcıya seçtir. Asla döngüye girip tekrar tekrar deneme.
 
-| What | Windows (PowerShell) | macOS / Linux |
+---
+
+## Faz 1 — Sistem tespiti
+
+Aşağıdakileri tespit et ve devam etmeden önce kullanıcıya kısa bir özet tablo
+göster. İşletim sistemine uygun komutları kullan.
+
+| Ne | Windows (PowerShell) | macOS / Linux |
 | --- | --- | --- |
-| OS + version | `[System.Environment]::OSVersion` | `uname -a` / `sw_vers` |
+| OS + sürüm | `[System.Environment]::OSVersion` | `uname -a` / `sw_vers` |
 | CPU + RAM | `Get-ComputerInfo` (CsProcessors, CsTotalPhysicalMemory) | `sysctl -n hw.memsize` / `free -h`, `lscpu` |
-| GPU vendor + VRAM | NVIDIA: `nvidia-smi`. AMD/Intel: `Get-CimInstance Win32_VideoController` for the name — its `AdapterRAM` is capped at 4 GB, so confirm VRAM with the user or the vendor's tool | NVIDIA: `nvidia-smi`; AMD: `rocm-smi` or `lspci`; macOS: `system_profiler SPDisplaysDataType` |
-| Free disk space | `Get-PSDrive` | `df -h` |
+| GPU markası + VRAM | NVIDIA: `nvidia-smi`. AMD/Intel: ad için `Get-CimInstance Win32_VideoController` — `AdapterRAM` değeri 4 GB'ta takılı kalır, VRAM'i kullanıcıyla ya da üreticinin aracıyla doğrula | NVIDIA: `nvidia-smi`; AMD: `rocm-smi` ya da `lspci`; macOS: `system_profiler SPDisplaysDataType` |
+| Boş disk alanı | `Get-PSDrive` | `df -h` |
 | Python | `python --version` | `python3 --version` |
-| Node.js (optional) | `node --version` | `node --version` |
-| Ollama installed? | `ollama --version` | `ollama --version` |
-| WSL (Windows, optional) | `wsl --version`, `wsl -l -v` | — |
-| Microphone/speakers | ask the user | ask the user |
+| Node.js (isteğe bağlı) | `node --version` | `node --version` |
+| Ollama kurulu mu? | `ollama --version` | `ollama --version` |
+| WSL (Windows, isteğe bağlı) | `wsl --version`, `wsl -l -v` | — |
+| Mikrofon/hoparlör | kullanıcıya sor | kullanıcıya sor |
 
-**Record**: OS, GPU vendor, VRAM (GB), RAM (GB), free disk (GB). These drive
-every later recommendation. No discrete GPU → **CPU-only / cloud-brain tier**.
-
----
-
-## Phase 2 — Interview the user
-
-Ask these questions one group at a time. Keep it conversational; do not dump
-all questions at once. Summarize answers back before moving on.
-
-**Purpose**
-1. What do you mainly want Jarvis for? (pick any)
-   - a) Daily briefings / personal dashboard
-   - b) Coding assistant on your projects
-   - c) Voice assistant around the house/desk
-   - d) Content production helper (video, writing, research)
-   - e) Home/PC automation (open apps, run scripts)
-   - f) Phone access (e.g. a Telegram bot)
-2. Should the "brain" run fully local, fully cloud (via your existing AI
-   agent subscription/CLI), or hybrid (local for chat, cloud for hard tasks)?
-
-**Interface**
-3. Browser dashboard, voice, phone, or a mix?
-4. Which language should Jarvis speak, and any persona preference (formal
-   butler, casual, etc.)? (This feeds `SYSTEM_PROMPT.md`.)
-
-**Boundaries**
-5. Which folders/apps may Jarvis read? Which (if any) may it write to?
-6. Will it read untrusted text (web pages, e-mail, chat messages)? If yes,
-   explain `SECURITY.md` §1–2 in two sentences and plan isolation (Phase 5).
-7. Any paid APIs you're willing to use (cloud TTS, cloud LLM), or free-only?
+**Kaydet:** OS, GPU markası, VRAM (GB), RAM (GB), boş disk (GB). Sonraki
+bütün öneriler bunlara dayanır. Harici GPU yoksa → **sadece CPU / beyin
+bulutta kademesi**.
 
 ---
 
-## Phase 3 — Recommend the stack
+## Faz 2 — Kullanıcıyla görüşme
 
-Combine Phase 1 hardware with Phase 2 answers. Present **one recommended
-stack** plus one alternative, and let the user confirm.
+Bu soruları grup grup sor. Sohbet havasında tut; hepsini birden yığma.
+Devam etmeden önce cevapları özetleyip geri söyle.
 
-### 3a. Brain (LLM backend)
+**Amaç**
+1. Jarvis'i en çok ne için istiyorsun? (birden fazla seçilebilir)
+   - a) Günlük özetler / kişisel panel
+   - b) Projelerinde kod asistanı
+   - c) Evde/masada sesli asistan
+   - d) İçerik üretimi yardımcısı (video, yazı, araştırma)
+   - e) Ev/PC otomasyonu (uygulama açma, script çalıştırma)
+   - f) Telefondan erişim (örneğin bir Telegram botu)
+2. "Beyin" tamamen yerelde mi, tamamen bulutta mı (mevcut yapay zekâ ajanı
+   aboneliğin/CLI'ın üzerinden) yoksa hibrit mi (sohbet yerelde, zor işler
+   bulutta) çalışsın?
 
-Use the tier and vendor tables in **`HARDWARE.md`**. Then:
+**Arayüz**
+3. Tarayıcı paneli, ses, telefon ya da bir karışım?
+4. Jarvis hangi dilde konuşsun, bir persona tercihin var mı (resmî uşak,
+   samimi vb.)? (Bu, `SYSTEM_PROMPT.md`'yi besler.)
 
-- Check the current model library (Ollama library, Hugging Face GGUF repos)
-  for up-to-date names, sizes and **tool-calling support** — do not rely on
-  memorized names. Confirm download size against free disk and ask first.
-- If the user wants an *agent* (tools, multi-step tasks), pick a model with
-  tool calling and enough context for the agent framework (some require
-  ≥ 64K tokens). Small 3–4 B models are for chat and triage.
-- Mixture-of-experts models with expert offload let 8–12 GB cards run much
-  larger models if system RAM is sufficient (`HARDWARE.md`).
-- Always send sampling parameters (temperature, top_p) explicitly; some
-  OpenAI-compatible endpoints fall back to 1.0 / 1.0.
+**Sınırlar**
+5. Jarvis hangi klasörleri/uygulamaları okuyabilir? Hangilerine (varsa)
+   yazabilir?
+6. Güvenilmeyen metin (web sayfaları, e-posta, sohbet mesajları) okuyacak mı?
+   Evetse `SECURITY.md` §1–2'yi iki cümleyle anlat ve izolasyonu planla
+   (Faz 5).
+7. Kullanmaya razı olduğun ücretli API'ler var mı (bulut TTS, bulut LLM),
+   yoksa sadece ücretsiz mi?
 
-Routing rule (hybrid mode): local model for chat, planning, and short agent
-tasks; cloud agent for heavy coding and complex decisions.
+---
 
-### 3b. Model storage location
+## Faz 3 — Yapıyı öner
 
-Ask where large model files should live (prefer the drive with most free
-space). On Windows set `OLLAMA_MODELS` to that path; on macOS/Linux use
-`OLLAMA_MODELS` env var likewise. Ask before modifying environment variables.
+Faz 1'deki donanımı Faz 2'deki cevaplarla birleştir. **Bir önerilen yapı**
+ve bir alternatif sun, kullanıcıya onaylat.
 
-### 3c. Voice
+### 3a. Beyin (LLM arka ucu)
 
-| Need | Free option | Paid option |
+**`HARDWARE.md`**'deki kademe ve marka tablolarını kullan. Sonra:
+
+- Güncel isimler, boyutlar ve **tool calling (araç çağırma) desteği** için
+  güncel model kütüphanesini (Ollama kütüphanesi, Hugging Face GGUF repoları)
+  kontrol et — ezberindeki isimlere güvenme. İndirme boyutunu boş diskle
+  karşılaştır ve önce sor.
+- Kullanıcı bir *ajan* istiyorsa (araçlar, çok adımlı işler), tool calling
+  destekleyen ve ajan çatısının istediği kadar bağlamı (context) olan bir
+  model seç (bazıları ≥ 64K token ister). Küçük 3–4 B modeller sohbet ve
+  ön eleme içindir.
+- Mixture-of-experts (MoE) modeller, uzmanları RAM'e alma (expert offload)
+  sayesinde sistem RAM'i yeterliyse 8–12 GB kartlarda çok daha büyük modelleri
+  çalıştırabilir (`HARDWARE.md`).
+- Örnekleme parametrelerini (temperature, top_p) her zaman açıkça gönder;
+  bazı OpenAI uyumlu uç noktalar 1.0 / 1.0'a düşer.
+
+Yönlendirme kuralı (hibrit mod): sohbet, planlama ve kısa ajan işleri yerel
+modelde; ağır kodlama ve karmaşık kararlar bulut ajanında.
+
+### 3b. Model depolama yeri
+
+Büyük model dosyalarının nerede duracağını sor (en çok boş alanı olan
+sürücüyü tercih et). Windows'ta `OLLAMA_MODELS`'i o yola ayarla; macOS/Linux'ta
+da aynı şekilde `OLLAMA_MODELS` ortam değişkenini kullan. Ortam
+değişkenlerini değiştirmeden önce sor.
+
+### 3c. Ses
+
+| İhtiyaç | Ücretsiz seçenek | Ücretli seçenek |
 | --- | --- | --- |
-| Speech-to-text | Browser Web Speech API (Chrome/Edge) or local Whisper | Cloud STT |
-| Text-to-speech | Browser `speechSynthesis`, or a small local TTS model on CPU | Cloud TTS voice of user's choice (key in env var) |
+| Konuşmadan metne (STT) | Tarayıcının Web Speech API'si (Chrome/Edge) ya da yerel Whisper | Bulut STT |
+| Metinden konuşmaya (TTS) | Tarayıcının `speechSynthesis`'i ya da CPU'da çalışan küçük bir yerel TTS modeli | Kullanıcının seçtiği bulut TTS sesi (anahtar env değişkeninde) |
 
-Start with browser STT/TTS — zero install. For non-English voices, test the
-user's real sentences before promising quality (`FIELD_NOTES.md`). Let the
-user pick a voice by a blind A/B, not by name.
+Tarayıcı STT/TTS ile başla — kurulum gerektirmez. İngilizce dışındaki
+sesler için kaliteye söz vermeden önce kullanıcının gerçek cümleleriyle test
+et (`FIELD_NOTES.md`). Sesi isme göre değil, kör A/B ile seçtir.
 
-### 3d. Interface (the bridge)
+### 3d. Arayüz (köprü)
 
-Minimal viable Jarvis = two pieces:
-1. A small local HTTP server bound to `127.0.0.1` on a free port (port in an
-   env var, so a test copy can run next to the live one), with:
-   - `GET /` → serves the dashboard HTML
-   - `POST /ask` → forwards the text to the chosen brain (Ollama
-     `http://127.0.0.1:11434/api/chat`, a llama.cpp server, or the user's
-     agent CLI in print/pipe mode), returns the reply text **plus a small
-     usage block** (model, time, tokens in/out, tokens/s)
-   - Every `POST` accepts only `Content-Type: application/json` (CSRF guard,
-     `SECURITY.md` §4).
-   - Use a threaded server so status polling is never blocked by a slow
-     answer; log dropped browser connections as one line, not a traceback.
-2. A single-page dashboard (`dashboard.html`) with a text box, a VOICE
-   button (browser STT), and TTS playback of replies. Build/style it to the
-   user's taste — this is the fun part; ask what look they want. Show the
-   usage block in small type under each reply.
+En küçük çalışan Jarvis = iki parça:
+1. `127.0.0.1` üzerinde boş bir porta bağlı küçük bir yerel HTTP sunucusu
+   (port bir ortam değişkeninde olsun ki bir test kopyası canlı olanın
+   yanında çalışabilsin), şunlarla:
+   - `GET /` → panel HTML'ini sunar
+   - `POST /ask` → metni seçilen beyne iletir (Ollama
+     `http://127.0.0.1:11434/api/chat`, bir llama.cpp sunucusu ya da
+     kullanıcının ajan CLI'ı print/pipe modunda), cevap metnini **ve küçük
+     bir kullanım bloğunu** döndürür (model, süre, giren/çıkan token, token/sn)
+   - Her `POST` sadece `Content-Type: application/json` kabul eder (CSRF
+     koruması, `SECURITY.md` §4).
+   - Durum sorguları yavaş bir cevap yüzünden bloklanmasın diye çok iş
+     parçacıklı (threaded) bir sunucu kullan; tarayıcının düşürdüğü
+     bağlantıları traceback olarak değil tek satır log olarak yaz.
+2. Bir metin kutusu, bir SES butonu (tarayıcı STT) ve cevapların TTS ile
+   okunduğu tek sayfalık bir panel (`dashboard.html`). Kullanıcının zevkine
+   göre kur/tasarla — işin eğlenceli kısmı bu; nasıl bir görünüm istediğini
+   sor. Kullanım bloğunu her cevabın altında küçük puntoyla göster.
 
-Keep user-editable data (numbers, log, ticker items) in a separate small
-`data.js`-style file so the user can update content without touching code.
+Kullanıcının düzenleyeceği verileri (sayılar, log, kayan yazı öğeleri) ayrı,
+küçük, `data.js` benzeri bir dosyada tut ki kullanıcı koda dokunmadan içerik
+güncelleyebilsin.
 
-### 3e. Phone channel (optional, e.g. Telegram)
+### 3e. Telefon kanalı (isteğe bağlı, ör. Telegram)
 
-- The user creates the bot themselves (BotFather) and puts the token in an
-  env var or `.env` (mode 600). You never see or print the token.
-- Ask for `<your-telegram-user-id>` and allow-list only that ID.
-- **One token, one owner:** only one program may poll a bot token. Make
-  Jarvis the hub; other tools report to Jarvis over localhost
-  (`SECURITY.md` §5).
-
----
-
-## Phase 4 — Install and verify (one step at a time)
-
-For the confirmed stack, execute in this order, verifying each step:
-
-1. **Model server** (if local brain): Ollama, or llama.cpp for MoE offload →
-   version check → set model path → pull model → one test prompt, and show
-   the user tokens/s.
-2. **Bridge server**: create project folder (ask where: `<your-jarvis-folder>`),
-   write server + dashboard, start it, have the user open
-   `http://127.0.0.1:<port>` and send one message. Microphone access requires
-   `http://localhost`, not `file://`.
-3. **System prompt**: copy `SYSTEM_PROMPT.md` template, fill in language,
-   persona, and boundary answers from Phase 2, wire it into the bridge.
-4. **Voice**: enable browser STT/TTS in the dashboard; test a round trip.
-5. **Startup script**: a small script (`.cmd` / shell) that launches the
-   server (and the model server, if any) with one double-click. Tests that
-   import the bridge must set the same env vars as this script, or they may
-   load a different (bigger) model.
-
-Stop here. This is the working v1. Ask the user to use it for a bit before
-adding anything else.
+- Botu kullanıcı kendisi oluşturur (BotFather) ve token'ı bir ortam
+  değişkenine ya da `.env` dosyasına (izin 600) koyar. Token'ı sen asla
+  görmez ve yazdırmazsın.
+- `<your-telegram-user-id>` değerini sor ve sadece o ID'ye izin ver.
+- **Bir token, bir sahip:** bir bot token'ını sadece tek bir program
+  dinleyebilir. Jarvis'i merkez (hub) yap; diğer araçlar Jarvis'e localhost
+  üzerinden bildirsin (`SECURITY.md` §5).
 
 ---
 
-## Phase 5 — Growth path (later sessions, in this order)
+## Faz 4 — Kur ve doğrula (her seferinde tek adım)
 
-Follow the "read-only → write, one connector → two, verified → trusted" rule.
+Onaylanan yapı için bu sırayla ilerle ve her adımı doğrula:
 
-1. One **read-only MCP connector** relevant to the user's purpose
-   (filesystem read, GitHub read, calendar read). Verify it.
-2. A **skill/instruction file** for their most common recurring task.
-3. **Before any agent reads untrusted text** (web, mail, chat):
-   - isolate it (`scripts/wsl-isolation/` on Windows), run the acceptance
-     test, and show the user the PASS lines;
-   - give it read-only tools; every write goes through a human approval;
-   - mail: narrowest read-only OAuth scope, refresh token encrypted for the
-     OS user; tell the user that an unverified Google app in "Testing" status
-     must be re-approved every 7 days.
-4. **Memory**: embeddings + a local vector store for notes, if the user
-   wants recall across sessions.
-5. First **write-capable** connector, drafts-only where possible (e.g.
-   email drafts, never auto-send).
-6. **Automation**: recurring jobs behind an approval queue — nothing fires
-   without the user confirming.
-7. Optional: vision model for screenshots/UI questions, wake-word or
-   clap-to-wake helper, niche tool MCPs (3D, video, DAW) — narrow scope,
-   read-only first.
-8. **Secret scan before commits** if the user keeps their Jarvis in git
+1. **Model sunucusu** (yerel beyin varsa): Ollama, ya da MoE offload için
+   llama.cpp → sürüm kontrolü → model yolunu ayarla → modeli indir → bir test
+   prompt'u çalıştır ve kullanıcıya token/sn değerini göster.
+2. **Köprü sunucusu**: proje klasörünü oluştur (nereye olacağını sor:
+   `<your-jarvis-folder>`), sunucuyu ve paneli yaz, başlat, kullanıcıya
+   `http://127.0.0.1:<port>` adresini açtırıp bir mesaj gönderttir. Mikrofon
+   erişimi `file://` ile değil `http://localhost` ile çalışır.
+3. **Sistem prompt'u**: `SYSTEM_PROMPT.md` şablonunu kopyala, Faz 2'deki dil,
+   persona ve sınır cevaplarıyla doldur, köprüye bağla.
+4. **Ses**: panelde tarayıcı STT/TTS'i aç; gidiş-dönüş testi yap.
+5. **Başlatma script'i**: sunucuyu (varsa model sunucusunu da) tek çift
+   tıkla başlatan küçük bir script (`.cmd` / shell). Köprüyü import eden
+   testler bu script'le aynı ortam değişkenlerini ayarlamalı; yoksa farklı
+   (daha büyük) bir model yükleyebilirler.
+
+Burada dur. Bu, çalışan ilk sürüm (v1). Başka bir şey eklemeden önce
+kullanıcıdan bir süre kullanmasını iste.
+
+---
+
+## Faz 5 — Büyüme yolu (sonraki oturumlar, bu sırayla)
+
+"Salt-okuma → yazma, bir bağlantı → iki, doğrulandı → güvenildi" kuralına uy.
+
+1. Kullanıcının amacına uygun bir **salt-okuma MCP bağlantısı** (dosya
+   sistemi okuma, GitHub okuma, takvim okuma). Doğrula.
+2. En sık tekrarlanan işi için bir **skill/talimat dosyası**.
+3. **Herhangi bir ajan güvenilmeyen metin okumadan önce** (web, e-posta,
+   sohbet):
+   - onu izole et (Windows'ta `scripts/wsl-isolation/`), kabul testini
+     çalıştır ve kullanıcıya PASS satırlarını göster;
+   - ona salt-okuma araçlar ver; her yazma bir insan onayından geçsin;
+   - e-posta: en dar salt-okuma OAuth kapsamı, refresh token işletim
+     sistemi kullanıcısına şifreli saklanır; kullanıcıya, "Testing"
+     durumundaki doğrulanmamış bir Google uygulamasının her 7 günde bir
+     yeniden onaylanması gerektiğini söyle.
+4. **Hafıza**: kullanıcı oturumlar arası hatırlama istiyorsa embedding'ler
+   + notlar için yerel bir vektör deposu.
+5. İlk **yazma yetkili** bağlantı, mümkünse sadece taslak (ör. e-posta
+   taslakları, asla otomatik gönderme yok).
+6. **Otomasyon**: onay kuyruğunun arkasında tekrarlanan işler — kullanıcı
+   onaylamadan hiçbir şey çalışmaz.
+7. İsteğe bağlı: ekran görüntüsü/arayüz soruları için görsel model,
+   uyandırma kelimesi ya da el çırpma ile uyanma, niş araç MCP'leri (3D,
+   video, DAW) — dar kapsam, önce salt-okuma.
+8. Kullanıcı Jarvis'ini git'te tutuyorsa **commit öncesi sır taraması**
    (`scripts/secret-scan/`).
 
-UI changes in later sessions: one change per round, keep a copy of the
-previous version for comparison, and respect the OS "reduce motion" setting.
+Sonraki oturumlardaki arayüz değişiklikleri: her turda tek değişiklik,
+karşılaştırma için önceki sürümün bir kopyasını sakla ve işletim
+sistemindeki "hareketi azalt" ayarına uy.
 
 ---
 
-## Phase 6 — Handoff
+## Faz 6 — Devir
 
-Finish by generating for the user:
-- A short `README` in their Jarvis folder: how to start, stop, and edit it.
-- A "what we chose and why" summary (hardware tier, model, interface).
-- `REVERT.md`: every change made to their system and how to undo it.
-- The next three suggested steps from Phase 5, tailored to their answers.
+Kullanıcı için şunları üreterek bitir:
+- Jarvis klasöründe kısa bir `README`: nasıl başlatılır, durdurulur ve
+  düzenlenir.
+- "Neyi neden seçtik" özeti (donanım kademesi, model, arayüz).
+- `REVERT.md`: sistemine yapılan her değişiklik ve nasıl geri alınacağı.
+- Faz 5'ten, cevaplarına göre uyarlanmış sonraki üç adım önerisi.

@@ -2,228 +2,216 @@
 
 <img src="assets/banner.svg" alt="JARVIS // LOCAL AGENT — blueprint.init --local-first --agent-ready" width="100%">
 
-![read_by](https://img.shields.io/badge/read__by-AI__agents-00ff41?style=flat-square&labelColor=000000)
-![mode](https://img.shields.io/badge/mode-local__first-00ff41?style=flat-square&labelColor=000000)
+![read_by](https://img.shields.io/badge/okuyan-AI__ajanlar-00ff41?style=flat-square&labelColor=000000)
+![mode](https://img.shields.io/badge/mod-%C3%B6nce__yerel-00ff41?style=flat-square&labelColor=000000)
 ![os](https://img.shields.io/badge/os-win%20%7C%20mac%20%7C%20linux-00ff41?style=flat-square&labelColor=000000)
 ![gpu](https://img.shields.io/badge/gpu-0%20to%2024GB%2B-00ff41?style=flat-square&labelColor=000000)
-![status](https://img.shields.io/badge/status-blueprint-00ff41?style=flat-square&labelColor=000000)
+![status](https://img.shields.io/badge/durum-blueprint-00ff41?style=flat-square&labelColor=000000)
 
-[`quick_start`](#_-quick_start) · [`architecture`](#_-architecture) · [`hardware`](#_-hardware) · [`security`](#_-security) · [`faq`](#_-faq) · [`türkçe`](#_-türkçe)
+🇹🇷 **`türkçe`** · 🇬🇧 [`english`](README.en.md)
+
+[`hızlı_başlangıç`](#_-hızlı_başlangıç) · [`mimari`](#_-mimari) · [`donanım`](#_-donanım) · [`güvenlik`](#_-güvenlik) · [`sss`](#_-sss)
 
 </div>
 
 ```text
-> wake up.
-> your machine can run its own assistant.
-> follow the runbook.
+> uyan.
+> bilgisayarın kendi asistanını çalıştırabilir.
+> rehberi takip et.
 ```
 
 ---
 
 ## `>_` whoami
 
-This repo is not an app you install. It is a **runbook that your AI coding
-agent reads and executes with you**: it scans your machine, interviews you,
-picks a stack that fits your hardware, and installs it step by step —
-warning you before every change.
+Bu repo kurduğun bir uygulama değil. **Yapay zekâ kod ajanının seninle
+birlikte okuyup uyguladığı bir kurulum rehberi:** bilgisayarını tarar, sana
+sorular sorar, donanımına uyan bir yapı seçer ve adım adım kurar — her
+değişiklikten önce seni uyararak.
 
-You end up with a **Jarvis**: a dashboard and voice assistant on `localhost`,
-backed by a local model (or your cloud agent), growing one verified
-capability at a time.
+Sonunda elinde bir **Jarvis** olur: `localhost` üzerinde çalışan bir panel ve
+sesli asistan. Arkasında yerel bir model (ya da kullandığın bulut ajanı)
+vardır ve her seferinde doğrulanmış tek bir yetenek eklenerek büyür.
 
 ```text
-[ ok ] no personal settings inside
-[ ok ] every username / folder / key is a placeholder:  <your-username>
-[ ok ] the agent asks you for each one
+[ ok ] içinde kimsenin kişisel ayarı yok
+[ ok ] her kullanıcı adı / klasör / anahtar bir yer tutucu:  <kullanıcı-adın>
+[ ok ] ajan her birini sana sorar
 ```
 
-## `>_` quick_start
+## `>_` hızlı_başlangıç
 
 ```text
-$ open your AI coding agent         # Claude Code, Cursor, Copilot CLI, ...
-$ give it this repo
-$ paste:
+$ yapay zekâ kod ajanını aç         # Claude Code, Cursor, Copilot CLI, ...
+$ bu repoyu ver
+$ şunu yapıştır:
 
-  Read AGENT_SETUP.md in this repo and follow it. Interview me, inspect my
-  system, and set up my local Jarvis step by step. Warn me before every
-  change and ask me for any personal value instead of guessing it.
+  Bu repodaki AGENT_SETUP.md dosyasını oku ve uygula. Önce bana sorular sor,
+  sistemimi incele ve yerel Jarvis'imi adım adım kur. Her değişiklikten önce
+  beni uyar ve kişisel bir değeri tahmin etmek yerine bana sor.
 
-$ answer, approve, test in your browser
+$ cevapla, onayla, tarayıcında test et
 ```
 
-A working v1 is a local server plus a dashboard. Everything else comes
-later, one step at a time.
+Çalışan ilk sürüm = yerel bir sunucu + bir panel. Gerisi sonra, her seferinde
+tek adım.
 
-## `>_` architecture
+## `>_` mimari
 
 ```text
-   ┌──────────┐  voice / text   ┌──────────────┐
-   │   YOU    │ ──────────────> │  DASHBOARD   │
+   ┌──────────┐   ses / metin   ┌──────────────┐
+   │   SEN    │ ──────────────> │    PANEL     │
    └──────────┘                 │  localhost   │
-   ┌──────────┐      bot        └──────┬───────┘
-   │  PHONE   │ ──────────────┐        │
+   ┌──────────┐       bot       └──────┬───────┘
+   │  TELEFON │ ──────────────┐        │
    └──────────┘               v        v
                         ┌─────────────────────┐        ┌──────────────────────┐
-                        │    LOCAL BRIDGE     │──────> │ BRAIN                │
-                        │    127.0.0.1        │        │  local: llama.cpp /  │
-                        │    approvals gate   │        │         Ollama       │
-                        └──┬───────────────┬──┘        │  hard:  cloud agent  │
+                        │    YEREL KÖPRÜ      │──────> │ BEYİN                │
+                        │    127.0.0.1        │        │  yerel: llama.cpp /  │
+                        │    onay kapısı      │        │         Ollama       │
+                        └──┬───────────────┬──┘        │  zor:   bulut ajanı  │
                            │               │           └──────────────────────┘
                            v               v
                     ┌────────────┐  ┌─────────────────────────────┐
-                    │ VOICE OUT  │  │ ISOLATED AGENT (own distro) │
-                    │ TTS        │  │ read-only tools · 1 folder  │
-                    └────────────┘  │ writes -> your approval     │
+                    │ SES ÇIKIŞI │  │ İZOLE AJAN (kendi distrosu) │
+                    │ TTS        │  │ salt-okuma · tek klasör     │
+                    └────────────┘  │ yazma -> senin onayın       │
                                     └─────────────────────────────┘
 ```
 
 ```text
-PHASE  TASK                       WHAT THE AGENT DOES WITH YOU
+FAZ    GÖREV                      AJANIN SENİNLE YAPTIĞI
 ─────  ─────────────────────────  ─────────────────────────────────────────────
- 0     ground_rules               localhost only · env secrets · read-only first
- 1     detect                     OS · GPU vendor · VRAM · RAM · disk — no guessing
- 2     interview                  purpose · interface · language · read/write scope
- 3     recommend                  one stack + one alternative, sized to your machine
- 4     install_and_verify         model server > bridge > prompt > voice > 1-click start
- 5     grow                       connectors · memory · phone · isolation, one at a time
- 6     handoff                    README · "what we chose and why" · REVERT.md
+ 0     temel_kurallar             sadece localhost · sırlar env'de · önce salt-okuma
+ 1     tespit                     OS · GPU markası · VRAM · RAM · disk — tahmin yok
+ 2     görüşme                    amaç · arayüz · dil · okuma/yazma kapsamı
+ 3     öneri                      makinene göre bir yapı + bir alternatif
+ 4     kur_ve_doğrula             model sunucusu > köprü > prompt > ses > tek tık başlat
+ 5     büyüt                      bağlantılar · hafıza · telefon · izolasyon, tek tek
+ 6     devir                      README · "neyi neden seçtik" · REVERT.md
 ```
 
-Full runbook → [`AGENT_SETUP.md`](AGENT_SETUP.md)
+Rehberin tamamı → [`AGENT_SETUP.md`](AGENT_SETUP.md)
 
-## `>_` hardware
+## `>_` donanım
 
 ```text
-GPU MEMORY      EXPECT
+GPU BELLEĞİ     BEKLENTİ
 ──────────────  ──────────────────────────────────────────────────────────────
-none / <6 GB    cloud agent as the brain; local only for tiny chat
-8 GB            small models for chat; bigger MoE with experts offloaded to RAM
-12 GB           solid assistant; ~35B MoE reported at ~20–35 tok/s with offload
-16 GB           full local agent: 26–35B MoE @ 64K ctx, ~100–135 tok/s [measured]
-24 GB+          strongest single GPU; 100B+ MoE with RAM offload
+yok / <6 GB     beyin olarak bulut ajanı; yerelde sadece küçük sohbet
+8 GB            sohbet için küçük modeller; uzmanları RAM'e alınmış büyük MoE
+12 GB           sağlam asistan; ~35B MoE, offload ile ~20–35 tok/s (raporlanan)
+16 GB           tam yerel ajan: 26–35B MoE @ 64K bağlam, ~100–135 tok/s [ölçüldü]
+24 GB+          en güçlü tek GPU kurulumu; RAM offload ile 100B+ MoE
 ```
 
-NVIDIA · AMD · Intel · Apple, system requirements and sources →
+NVIDIA · AMD · Intel · Apple, sistem gereksinimleri ve kaynaklar →
 [`HARDWARE.md`](HARDWARE.md)
 
-## `>_` security
+## `>_` güvenlik
 
 ```text
-[!] local models follow polite hidden instructions
-    20 / 24 runs obeyed a request planted in a web page — even with a guard line.
-    approvals, not prompts, are the real control.
+[!] yerel modeller kibar gizli talimatlara uyuyor
+    bir web sayfasına gömülen isteğe 24 denemenin 20'sinde uydular — uyarı satırına rağmen.
+    asıl kontrol prompt değil, onay.
 
-[!] reading != acting
-    an agent that reads web / mail / messages gets no write, send or delete tools.
+[!] okumak != eyleme geçmek
+    web / e-posta / mesaj okuyan ajana yazma, gönderme ya da silme aracı verilmez.
 
-[!] isolate the agent
-    own WSL distro · one mounted folder · no Windows programs · no admin rights
-    + an acceptance test you run yourself.
+[!] ajanı izole et
+    kendi WSL distrosu · tek bağlı klasör · Windows programı yok · yönetici yetkisi yok
+    + kendin çalıştırdığın bir kabul testi.
 
-[!] test by trying the forbidden thing
-    against a known-bad setup first.
+[!] yasak olanı deneyerek test et
+    önce açığı bilinen bir kurulumda.
 ```
 
-Details → [`SECURITY.md`](SECURITY.md) · measured notes → [`FIELD_NOTES.md`](FIELD_NOTES.md)
+Ayrıntılar → [`SECURITY.md`](SECURITY.md) · ölçüm notları → [`FIELD_NOTES.md`](FIELD_NOTES.md)
 
-## `>_` tree
+## `>_` ağaç
 
 ```text
 .
-├── AGENT_SETUP.md        the runbook your AI agent follows
-├── HARDWARE.md           tiers by GPU memory and vendor, system requirements
-├── SECURITY.md           rules for agents that read untrusted text
-├── FIELD_NOTES.md        measured results and pitfalls (16 GB GPU, Nov 2026)
-├── SYSTEM_PROMPT.md      persona template with placeholders
-├── assets/               banner
+├── README.md · README.en.md        bu sayfa (TR · EN)
+├── AGENT_SETUP(.en).md             ajanının takip ettiği kurulum rehberi
+├── HARDWARE(.en).md                GPU belleğine ve markasına göre kademeler, gereksinimler
+├── SECURITY(.en).md                güvenilmeyen metin okuyan ajanlar için kurallar
+├── FIELD_NOTES(.en).md             ölçülmüş sonuçlar ve tuzaklar (16 GB GPU, Kasım 2026)
+├── SYSTEM_PROMPT(.en).md           yer tutuculu persona şablonu
+├── assets/                         banner
 └── scripts/
-    ├── wsl-isolation/    locked-down WSL distro + acceptance test (Windows)
-    └── secret-scan/      pre-commit scan for real secrets (PowerShell + bash)
+    ├── wsl-isolation/              kilitli WSL distrosu + kabul testi (Windows)
+    └── secret-scan/                commit öncesi gerçek sır taraması (PowerShell + bash)
+
+her doküman: X.md = Türkçe (varsayılan) · X.en.md = English
 ```
 
-## `>_` faq
+## `>_` sss
 
 <details>
-<summary><code>do I need a GPU?</code></summary>
+<summary><code>GPU şart mı?</code></summary>
 
-No. Without a GPU the blueprint uses your existing cloud AI agent as the
-brain and keeps the dashboard, voice and tools local.
+Hayır. GPU yoksa rehber, beyin olarak mevcut bulut yapay zekâ ajanını kullanır;
+panel, ses ve araçlar yine yerelde kalır.
 </details>
 
 <details>
-<summary><code>does my data leave my computer?</code></summary>
+<summary><code>verilerim bilgisayarımdan çıkar mı?</code></summary>
 
-Only if you choose cloud parts (a cloud model or cloud voice). Everything
-runs on `127.0.0.1` by default and nothing is exposed to the internet.
+Sadece bulut parçaları seçersen (bulut modeli ya da bulut sesi). Varsayılan
+olarak her şey `127.0.0.1` üzerinde çalışır ve internete hiçbir şey açılmaz.
 </details>
 
 <details>
-<summary><code>I have an AMD card. will it work?</code></summary>
+<summary><code>AMD kartım var. çalışır mı?</code></summary>
 
-Usually yes. On Windows the llama.cpp **Vulkan** build is the least
-restrictive start; Ollama on AMD needs a supported card and driver. The agent
-checks your exact card first — see `HARDWARE.md`.
+Genelde evet. Windows'ta en az kısıtlı başlangıç llama.cpp'nin **Vulkan**
+sürümüdür; AMD'de Ollama için desteklenen bir kart ve sürücü gerekir. Ajan
+önce senin kartını tam olarak kontrol eder — bkz. `HARDWARE.md`.
 </details>
 
 <details>
-<summary><code>is this windows-only?</code></summary>
+<summary><code>sadece windows için mi?</code></summary>
 
-The runbook covers Windows, macOS and Linux. The isolation scripts are for
-Windows + WSL; on Linux/macOS use a separate user, container or VM with the
-same rules from `SECURITY.md`.
+Rehber Windows, macOS ve Linux'u kapsar. İzolasyon script'leri Windows + WSL
+içindir; Linux/macOS'ta `SECURITY.md`'deki aynı kurallarla ayrı bir kullanıcı,
+container ya da sanal makine kullan.
 </details>
 
 <details>
-<summary><code>which AI agent should run it?</code></summary>
+<summary><code>hangi yapay zekâ ajanıyla çalıştırmalıyım?</code></summary>
 
-Any coding agent that can read files and run commands with your approval.
-The runbook is plain Markdown on purpose.
+Dosya okuyabilen ve onayınla komut çalıştırabilen herhangi bir kod ajanı.
+Rehber bu yüzden bilerek düz Markdown.
 </details>
 
-## `>_` contribute
+## `>_` katkı
 
-Measured something on your own hardware? Open an issue or PR with your
-numbers, tagged like the docs: **[M]** measured · **[R]** reported (with a
-link) · **[C]** calculated. Keep personal data out of logs and screenshots.
+Kendi donanımında bir şey mi ölçtün? Sayılarınla bir issue ya da PR aç ve
+dokümanlardaki gibi etiketle: **[M]** ölçüldü · **[R]** raporlandı (link ile)
+· **[C]** hesaplandı. Loglarda ve ekran görüntülerinde kişisel bilgi olmasın.
 
-## `>_` license
+## `>_` lisans
 
 ```text
-[ -- ] not chosen yet
+[ -- ] henüz seçilmedi
 ```
 
-## `>_` changelog
+## `>_` değişiklikler
 
 ```text
-2026-12  hardware tiers · security rules · field notes · isolation + secret-scan
-         templates · agent warns before every change · placeholders for personal values
-2026-07  first version: machine-agnostic, agent-driven setup runbook
+2026-12  Türkçe (varsayılan) + İngilizce dokümanlar · donanım kademeleri · güvenlik kuralları
+         saha notları · izolasyon + sır taraması şablonları · ajan her değişiklikten önce uyarır
+         · kişisel değerler için yer tutucular
+2026-07  ilk sürüm: makineden bağımsız, ajanın yürüttüğü kurulum rehberi
 ```
 
 ---
 
-## `>_` türkçe
-
-<details>
-<summary><code>özeti aç</code></summary>
-
-Bu repo kurulan bir uygulama değil; **yapay zekâ kod ajanınızın okuyup
-sizinle birlikte uyguladığı bir kurulum rehberi.** Ajan bilgisayarınızı
-inceler, ne istediğinizi sorar, donanımınıza uygun modeli ve araçları önerir
-ve her adımda onayınızı alarak kurar.
-
-**Başlamak için:** Claude Code, Cursor gibi bir ajanı kendi bilgisayarınızda
-açın, bu repoyu verin ve yukarıdaki `quick_start` metnini yapıştırın.
-
-- Kişisel ayar yok: kullanıcı adı, klasör, anahtar gibi değerleri ajan size sorar.
-- Ekran kartınıza göre ne bekleyeceğiniz `HARDWARE.md` içinde.
-- Web, e-posta veya mesaj okuyan ajanlar için güvenlik kuralları `SECURITY.md` içinde.
-</details>
-
 <div align="center">
 
 ```text
-> end of transmission_
+> iletim sonu_
 ```
 
 </div>
