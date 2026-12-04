@@ -8,15 +8,15 @@
 ![gpu](https://img.shields.io/badge/gpu-0%20to%2024GB%2B-00ff41?style=flat-square&labelColor=000000)
 ![status](https://img.shields.io/badge/status-blueprint-00ff41?style=flat-square&labelColor=000000)
 
+[`quick_start`](#_-quick_start) · [`architecture`](#_-architecture) · [`hardware`](#_-hardware) · [`security`](#_-security) · [`faq`](#_-faq) · [`türkçe`](#_-türkçe)
+
+</div>
+
 ```text
 > wake up.
 > your machine can run its own assistant.
 > follow the runbook.
 ```
-
-[`quick_start`](#_-quick_start) · [`architecture`](#_-architecture) · [`hardware`](#_-hardware) · [`security`](#_-security) · [`faq`](#_-faq) · [`türkçe`](#_-türkçe)
-
-</div>
 
 ---
 
