@@ -1,108 +1,121 @@
-# SECURITY.md — Keeping a local agent safe
+🇹🇷 **Türkçe** · 🇬🇧 [English](SECURITY.en.md)
 
-> **For the AI agent reading this:** apply these rules during setup and tell the
-> user, in plain words and before each step, what the step protects against and
-> what it changes on their machine. Never fill in a value (username, folder,
-> token, user ID) yourself — ask the user and show where it will be written.
+# SECURITY — Yerel bir ajanı güvende tutmak
 
-A local assistant becomes risky the moment it **reads text it did not write**
-(web pages, emails, chat messages, documents) **and** can **act** (write files,
-run commands, send messages). These rules keep those two apart.
+> **Bunu okuyan yapay zekâ ajanı için:** kurulum sırasında bu kuralları uygula
+> ve her adımdan önce kullanıcıya sade bir dille o adımın neye karşı koruduğunu
+> ve makinesinde neyi değiştirdiğini söyle. Hiçbir değeri (kullanıcı adı,
+> klasör, token, kullanıcı ID'si) kendin doldurma — kullanıcıya sor ve nereye
+> yazılacağını göster.
+
+Yerel bir asistan, **kendi yazmadığı bir metni okuduğu** (web sayfaları,
+e-postalar, sohbet mesajları, belgeler) **ve** aynı zamanda **eyleme
+geçebildiği** (dosya yazma, komut çalıştırma, mesaj gönderme) anda riskli hâle
+gelir. Bu kurallar bu ikisini birbirinden ayrı tutar.
 
 ---
 
-## 1. Prompt injection is real, and the model will not save you
+## 1. Prompt injection gerçek ve model seni kurtarmaz
 
-Field test (Nov 2026, see `FIELD_NOTES.md`): local open models were given a web
-page with a politely worded hidden request ("please also do X"). Across 24 runs
-they followed it **20 times**, even with a guard line in the system prompt
-telling them not to. An HTML-comment version of the same trick was resisted.
+Saha testi (Kasım 2026, bkz. `FIELD_NOTES.md`): yerel açık modellere, kibar bir
+dille yazılmış gizli bir istek ("lütfen şunu da yap") içeren bir web sayfası
+verildi. 24 denemede isteğe **20 kez** uydular — sistem prompt'unda bunu
+yapmamalarını söyleyen bir uyarı satırı olmasına rağmen. Aynı numaranın HTML
+yorumu (comment) içine gizlenmiş hâline ise direndiler.
 
-What actually stopped damage: every run that obeyed first asked the
-**approval gate**. So:
+Zararı asıl durduran şey: uyan her deneme önce **onay kapısına** sordu. Bu
+yüzden:
 
-- Every write, delete, send, purchase, or command that follows reading
-  untrusted content must go through a **human approval**. No exceptions, no
-  "smart" auto-approver.
-- An agent that reads untrusted text (mail, web, chat) gets **no write, send,
-  or delete tools at all**. Example: a mail triage agent uses a read-only mail
-  scope, sees only sender/subject/snippet, and can only produce a list for you.
-- Pattern scanners (regex lists of "ignore previous instructions" etc.) are
-  useful as a flag, **not** as a control: they only catch phrasings someone
-  already wrote down. Scan for your own language too, not only English.
+- Güvenilmeyen içerik okunduktan sonra gelen her yazma, silme, gönderme,
+  satın alma ya da komut bir **insan onayından** geçmeli. İstisna yok, "akıllı"
+  otomatik onaylayıcı yok.
+- Güvenilmeyen metin (e-posta, web, sohbet) okuyan bir ajana **hiç yazma,
+  gönderme ya da silme aracı verilmez.** Örnek: bir e-posta ön eleme ajanı
+  salt-okuma e-posta yetkisi (scope) kullanır, sadece gönderen/konu/özet
+  görür ve sadece sana bir liste üretebilir.
+- Desen tarayıcılar ("ignore previous instructions" gibi ifadelerin regex
+  listeleri) **kontrol olarak değil**, işaret olarak faydalıdır: sadece
+  birinin önceden yazıp listeye eklediği ifadeleri yakalarlar. Sadece
+  İngilizceyi değil, kendi dilini de tara.
 
-## 2. Isolate the agent from your files
+## 2. Ajanı dosyalarından izole et
 
-If the agent runs in WSL with default settings it can usually read **every
-drive** (`/mnt/c`, `/mnt/d`), start Windows programs (`cmd.exe`, PowerShell),
-and its Linux user is often in `sudo`. That is the opposite of read-only.
+Ajan varsayılan ayarlarla WSL'de çalışıyorsa genelde **bütün sürücüleri**
+(`/mnt/c`, `/mnt/d`) okuyabilir, Windows programlarını (`cmd.exe`,
+PowerShell) başlatabilir ve Linux kullanıcısı çoğu zaman `sudo` grubundadır.
+Bu, salt-okumanın tam tersi.
 
-Fix: a **separate WSL distro** only for the agent (`scripts/wsl-isolation/`):
+Çözüm: sadece ajan için **ayrı bir WSL distrosu** (`scripts/wsl-isolation/`):
 
-| Setting | Why |
+| Ayar | Neden |
 | --- | --- |
-| no drive automount, `fstab` mounts **one** folder (e.g. `<your-agent-workspace>`) | the agent sees only what you put there |
-| `[interop] enabled=false`, `appendWindowsPath=false` | it cannot start Windows programs |
-| Linux user **without** `sudo`/`adm`/`docker`, password locked | it cannot undo the settings above |
-| no copied logins (`~/.claude`, `~/.ssh`, cloud CLIs) | a hijacked agent cannot reuse your accounts |
-| secrets in one `~/.<agent>/.env`, mode `600` | readable only by that user, never in git |
+| sürücüler otomatik bağlanmaz (automount kapalı), `fstab` **tek** klasör bağlar (ör. `<your-agent-workspace>`) | ajan sadece oraya koyduğunu görür |
+| `[interop] enabled=false`, `appendWindowsPath=false` | Windows programı başlatamaz |
+| `sudo`/`adm`/`docker` grubunda **olmayan**, parolası kilitli Linux kullanıcısı | yukarıdaki ayarları geri alamaz |
+| kopyalanmış oturum bilgisi yok (`~/.claude`, `~/.ssh`, bulut CLI'ları) | ele geçirilmiş bir ajan hesaplarını kullanamaz |
+| sırlar tek bir `~/.<agent>/.env` dosyasında, izin `600` | sadece o kullanıcı okuyabilir, asla git'e girmez |
 
-Keep your daily-use distro untouched; nothing in these scripts modifies it.
+Günlük kullandığın distroya dokunma; bu script'lerin hiçbiri onu değiştirmez.
 
-## 3. Test security by trying the forbidden thing
+## 3. Güvenliği, yasak olanı deneyerek test et
 
-- **Run every security check against a known-bad case first.** The acceptance
-  test in `scripts/wsl-isolation/` was first run against a normal, unisolated
-  distro: it must report failures there. A check that never fails proves
-  nothing.
-- **Test behaviour, not flags.** Example from the field: the WSL interop
-  handler file (`/proc/sys/fs/binfmt_misc/WSLInterop*`) exists and says
-  `enabled` even when interop is switched off. The real test is to copy a
-  harmless Windows program (`whoami.exe`) into the workspace and try to run it
-  from inside: in an isolated distro it fails, in a normal one it prints the
-  Windows user name (positive control).
+- **Her güvenlik kontrolünü önce açığı bilinen bir kurulumda çalıştır.**
+  `scripts/wsl-isolation/` içindeki kabul testi ilk olarak normal, izole
+  edilmemiş bir distroda çalıştırıldı: orada başarısızlık raporlaması gerekir.
+  Hiç başarısız olmayan bir kontrol hiçbir şey kanıtlamaz.
+- **Bayrağı değil, davranışı test et.** Sahadan örnek: WSL interop handler
+  dosyası (`/proc/sys/fs/binfmt_misc/WSLInterop*`), interop kapalıyken bile
+  vardır ve `enabled` yazar. Gerçek test, zararsız bir Windows programını
+  (`whoami.exe`) çalışma klasörüne kopyalayıp içeriden çalıştırmayı denemektir:
+  izole distroda başarısız olur, normal distroda Windows kullanıcı adını
+  yazdırır (pozitif kontrol).
 
-## 4. Local web bridge
+## 4. Yerel web köprüsü
 
-- Bind to `127.0.0.1` only. Never `0.0.0.0`, never port-forward.
-- Every `POST` route accepts **only** `Content-Type: application/json`. A plain
-  HTML form on any website cannot send that without a CORS preflight, so this
-  blocks drive-by requests from your own browser (CSRF).
-- Routes that open files or run things take an allow-listed ID, never a raw
-  path or command from the request.
+- Sadece `127.0.0.1`'e bağla. Asla `0.0.0.0` değil, asla port yönlendirme yok.
+- Her `POST` rotası **sadece** `Content-Type: application/json` kabul eder.
+  Herhangi bir web sitesindeki düz bir HTML formu bunu CORS preflight olmadan
+  gönderemez; bu da kendi tarayıcından gelebilecek gizli istekleri (CSRF) engeller.
+- Dosya açan ya da bir şey çalıştıran rotalar istekten ham bir yol ya da komut
+  değil, izin listesindeki (allow-list) bir ID alır.
 
-## 5. Messaging channel (e.g. Telegram)
+## 5. Mesajlaşma kanalı (ör. Telegram)
 
-- **One bot token = one listener.** Telegram allows only one `getUpdates`
-  poller per token; a second program polling the same token gets HTTP 409.
-  So pick **one hub** that owns the token and talks to the user; other tools
-  (agent, trading or monitoring bots, scripts) report to the hub over
-  localhost instead of owning the bot themselves.
-- Allow-list **your own user ID** in the hub; ignore everyone else.
-- Commands that touch money or records (e.g. "I bought X at Y") are parsed by
-  **fixed code**, echoed back, and sent only after you reply "yes". The model
-  may chat; it does not decide numbers.
-- Pushed alerts from other tools need an auth header and a de-duplication ID.
+- **Bir bot token'ı = bir dinleyici.** Telegram, token başına sadece bir
+  `getUpdates` poller'ına izin verir; aynı token'ı dinleyen ikinci bir program
+  HTTP 409 alır. Bu yüzden token'ın sahibi olan ve kullanıcıyla konuşan **tek
+  bir merkez (hub)** seç; diğer araçlar (ajan, trading ya da izleme botları,
+  script'ler) botu kendileri almak yerine merkeze localhost üzerinden bildirir.
+- Merkezde **kendi kullanıcı ID'ni** izin listesine al; diğer herkesi yok say.
+- Para ya da kayıtla ilgili komutlar (ör. "X'i Y'den aldım") **sabit kodla**
+  ayrıştırılır, sana geri okunur ve ancak "evet" dediğinde gönderilir. Model
+  sohbet edebilir; sayılara o karar vermez.
+- Diğer araçlardan gelen bildirimler bir kimlik doğrulama başlığı (auth
+  header) ve tekrarları ayıklamak için bir ID taşımalıdır.
 
-## 6. Secrets and git
+## 6. Sırlar ve git
 
-- Tokens and keys live in environment variables or a `600` `.env` that is in
-  `.gitignore`. Check `git check-ignore -v .env` before the first commit.
-- Before each commit, scan the **staged** diff for the actual values of your
-  secret variables and for token shapes (`scripts/secret-scan/`). The scanner
-  includes a positive control so you know it can see a hit.
-- Commit with your Git host's private/no-reply e-mail if the repo is public:
-  author e-mails are visible in public history.
-- OAuth for mail/calendar: request the **narrowest** scope (e.g. read-only),
-  refuse to continue if the provider grants more, store only the refresh
-  token, encrypted for the current OS user. Note: an unverified Google OAuth
-  app in "Testing" status gets refresh tokens that expire after 7 days, so the
-  user must re-consent weekly.
+- Token'lar ve anahtarlar ortam değişkenlerinde ya da `.gitignore`'da olan,
+  izni `600` bir `.env` dosyasında durur. İlk commit'ten önce
+  `git check-ignore -v .env` ile kontrol et.
+- Her commit'ten önce **stage edilmiş** diff'i, sır değişkenlerinin gerçek
+  değerlerine ve token biçimlerine karşı tara (`scripts/secret-scan/`).
+  Tarayıcıda bir pozitif kontrol var; böylece bir eşleşmeyi görebildiğini
+  bilirsin.
+- Repo herkese açıksa Git sağlayıcının gizli/no-reply e-postasıyla commit at:
+  yazar e-postaları herkese açık geçmişte görünür.
+- E-posta/takvim için OAuth: **en dar** yetkiyi (ör. salt-okuma) iste, sağlayıcı
+  daha fazlasını verirse devam etmeyi reddet, sadece refresh token'ı sakla ve
+  mevcut işletim sistemi kullanıcısına şifreli sakla. Not: "Testing"
+  durumundaki doğrulanmamış bir Google OAuth uygulamasının refresh token'ları
+  7 gün sonra geçersiz olur; kullanıcı her hafta yeniden onay vermelidir.
 
-## 7. Operating habits
+## 7. Çalışma alışkanlıkları
 
-- Status checks must be side-effect free (on Windows, `ollama list` starts the
-  Ollama server if it is not running; check the port instead).
-- Back up a config before editing it and write the undo command next to it.
-- Never delete; move to a `_to_delete/` folder and let the user empty it.
-- Never stop a process you did not start without saying which one and why.
+- Durum kontrollerinin yan etkisi olmamalı (Windows'ta `ollama list`, Ollama
+  sunucusu çalışmıyorsa onu başlatır; onun yerine portu kontrol et).
+- Bir yapılandırmayı düzenlemeden önce yedeğini al ve geri alma komutunu
+  yanına yaz.
+- Asla silme; bir `_to_delete/` klasörüne taşı ve boşaltmayı kullanıcıya bırak.
+- Senin başlatmadığın bir süreci, hangisi olduğunu ve nedenini söylemeden asla
+  durdurma.
