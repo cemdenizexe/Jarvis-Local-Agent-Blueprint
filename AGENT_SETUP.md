@@ -7,6 +7,30 @@
 >
 > Follow the phases in order. Do not skip Phase 0 or Phase 1.
 > Announce each phase to the user before starting it.
+> Companion files: `HARDWARE.md` (what runs where), `SECURITY.md` (rules for
+> agents that read untrusted text), `FIELD_NOTES.md` (measured pitfalls),
+> `scripts/` (templates you fill in with the user's values).
+
+---
+
+## How to talk to the user (applies to every phase)
+
+- **Speak the user's language.** Keep technical terms (port, token, model)
+  as they are, and explain each one the first time in one sentence.
+- **Warn before every setting.** Before you install, download, change an
+  environment variable, open a port, or create a file outside the project,
+  tell the user: what it is, why it is needed, how big/long it is, and how to
+  undo it. Then wait for a clear "yes".
+- **Never invent personal values.** Usernames, folders, drive letters, user
+  IDs, bot names, e-mail addresses and API keys come **from the user**. In
+  templates they appear as placeholders like `<your-username>`,
+  `<your-agent-workspace>`, `<your-telegram-user-id>` — ask for each one and
+  show the exact line where it will be written.
+- **Secrets never go into chat, logs or git.** Ask the user to paste keys
+  into an environment variable or a local `.env` file themselves; you only
+  check that the variable is set (length, not value).
+- **Show, don't claim.** After each step, show the evidence (version output,
+  a test reply, a screenshot) and say plainly what was not verified.
 
 ---
 
@@ -20,6 +44,11 @@
 - One new connector/tool at a time. Verify it works before adding the next.
 - Ask for explicit approval before: installing software, downloading models
   (they are large), modifying environment variables, or creating accounts.
+- Status checks must not change anything (e.g. on Windows `ollama list`
+  starts the Ollama server — check the port instead).
+- Before editing any config, make a backup and write the undo command into a
+  `REVERT.md` in the user's Jarvis folder.
+- Never delete files; move them to a `_to_delete/` folder for the user.
 - If a step fails, show the exact error, propose 2–3 options, and let the
   user choose. Never loop on retries.
 
@@ -34,16 +63,16 @@ proceeding. Use OS-appropriate commands.
 | --- | --- | --- |
 | OS + version | `[System.Environment]::OSVersion` | `uname -a` / `sw_vers` |
 | CPU + RAM | `Get-ComputerInfo` (CsProcessors, CsTotalPhysicalMemory) | `sysctl -n hw.memsize` / `free -h`, `lscpu` |
-| GPU + VRAM | `nvidia-smi` (fallback: `Get-CimInstance Win32_VideoController`) | `nvidia-smi` / `system_profiler SPDisplaysDataType` |
+| GPU vendor + VRAM | NVIDIA: `nvidia-smi`. AMD/Intel: `Get-CimInstance Win32_VideoController` for the name — its `AdapterRAM` is capped at 4 GB, so confirm VRAM with the user or the vendor's tool | NVIDIA: `nvidia-smi`; AMD: `rocm-smi` or `lspci`; macOS: `system_profiler SPDisplaysDataType` |
 | Free disk space | `Get-PSDrive` | `df -h` |
 | Python | `python --version` | `python3 --version` |
 | Node.js (optional) | `node --version` | `node --version` |
 | Ollama installed? | `ollama --version` | `ollama --version` |
+| WSL (Windows, optional) | `wsl --version`, `wsl -l -v` | — |
 | Microphone/speakers | ask the user | ask the user |
 
-**Record**: OS, VRAM (GB), RAM (GB), free disk (GB). These drive every later
-recommendation. If `nvidia-smi` is missing and there is no discrete GPU,
-treat the machine as **CPU-only / cloud-brain tier**.
+**Record**: OS, GPU vendor, VRAM (GB), RAM (GB), free disk (GB). These drive
+every later recommendation. No discrete GPU → **CPU-only / cloud-brain tier**.
 
 ---
 
@@ -59,38 +88,42 @@ all questions at once. Summarize answers back before moving on.
    - c) Voice assistant around the house/desk
    - d) Content production helper (video, writing, research)
    - e) Home/PC automation (open apps, run scripts)
+   - f) Phone access (e.g. a Telegram bot)
 2. Should the "brain" run fully local, fully cloud (via your existing AI
    agent subscription/CLI), or hybrid (local for chat, cloud for hard tasks)?
 
 **Interface**
-3. Browser dashboard, voice, or both?
+3. Browser dashboard, voice, phone, or a mix?
 4. Which language should Jarvis speak, and any persona preference (formal
    butler, casual, etc.)? (This feeds `SYSTEM_PROMPT.md`.)
 
 **Boundaries**
 5. Which folders/apps may Jarvis read? Which (if any) may it write to?
-6. Any paid APIs you're willing to use (cloud TTS, cloud LLM), or free-only?
+6. Will it read untrusted text (web pages, e-mail, chat messages)? If yes,
+   explain `SECURITY.md` §1–2 in two sentences and plan isolation (Phase 5).
+7. Any paid APIs you're willing to use (cloud TTS, cloud LLM), or free-only?
 
 ---
 
 ## Phase 3 — Recommend the stack
 
-Combine Phase 1 hardware with Phase 2 answers. Use these tables, then present
-**one recommended stack** plus one alternative, and let the user confirm.
+Combine Phase 1 hardware with Phase 2 answers. Present **one recommended
+stack** plus one alternative, and let the user confirm.
 
-### 3a. Brain (LLM backend) by VRAM
+### 3a. Brain (LLM backend)
 
-| Hardware tier | Recommended local model | Notes |
-| --- | --- | --- |
-| No GPU / < 6 GB VRAM | none — use cloud agent CLI as the brain | Local models will be slow; the bridge calls the user's agent CLI instead |
-| 6–8 GB VRAM | small model, ~4–8 B params (e.g. `ollama pull` a current 7–8 B instruct model) | Quantized, fine for chat/briefings |
-| 10–12 GB VRAM | ~8–14 B model | Good general assistant |
-| 16 GB VRAM | ~14 B model (+ optional small vision model) | Sweet spot: quality vs. headroom |
-| 24 GB+ VRAM | ~30 B class model or 14 B + vision + embeddings simultaneously | Fully local everything |
+Use the tier and vendor tables in **`HARDWARE.md`**. Then:
 
-Check the current Ollama model library for up-to-date model names and sizes
-before pulling — do not rely on memorized model names. Confirm the download
-size against free disk space and ask before pulling.
+- Check the current model library (Ollama library, Hugging Face GGUF repos)
+  for up-to-date names, sizes and **tool-calling support** — do not rely on
+  memorized names. Confirm download size against free disk and ask first.
+- If the user wants an *agent* (tools, multi-step tasks), pick a model with
+  tool calling and enough context for the agent framework (some require
+  ≥ 64K tokens). Small 3–4 B models are for chat and triage.
+- Mixture-of-experts models with expert offload let 8–12 GB cards run much
+  larger models if system RAM is sufficient (`HARDWARE.md`).
+- Always send sampling parameters (temperature, top_p) explicitly; some
+  OpenAI-compatible endpoints fall back to 1.0 / 1.0.
 
 Routing rule (hybrid mode): local model for chat, planning, and short agent
 tasks; cloud agent for heavy coding and complex decisions.
@@ -106,26 +139,42 @@ space). On Windows set `OLLAMA_MODELS` to that path; on macOS/Linux use
 | Need | Free option | Paid option |
 | --- | --- | --- |
 | Speech-to-text | Browser Web Speech API (Chrome/Edge) or local Whisper | Cloud STT |
-| Text-to-speech | Browser `speechSynthesis` | Cloud TTS voice of user's choice (key in env var) |
+| Text-to-speech | Browser `speechSynthesis`, or a small local TTS model on CPU | Cloud TTS voice of user's choice (key in env var) |
 
-Start with browser STT/TTS — zero install. Upgrade later only if the user
-wants better voices.
+Start with browser STT/TTS — zero install. For non-English voices, test the
+user's real sentences before promising quality (`FIELD_NOTES.md`). Let the
+user pick a voice by a blind A/B, not by name.
 
 ### 3d. Interface (the bridge)
 
 Minimal viable Jarvis = two pieces:
-1. A small local HTTP server (Python stdlib or FastAPI) bound to
-   `127.0.0.1` on a free port, with:
+1. A small local HTTP server bound to `127.0.0.1` on a free port (port in an
+   env var, so a test copy can run next to the live one), with:
    - `GET /` → serves the dashboard HTML
    - `POST /ask` → forwards the text to the chosen brain (Ollama
-     `http://127.0.0.1:11434/api/chat` or the user's agent CLI in print/pipe
-     mode), returns the reply text
+     `http://127.0.0.1:11434/api/chat`, a llama.cpp server, or the user's
+     agent CLI in print/pipe mode), returns the reply text **plus a small
+     usage block** (model, time, tokens in/out, tokens/s)
+   - Every `POST` accepts only `Content-Type: application/json` (CSRF guard,
+     `SECURITY.md` §4).
+   - Use a threaded server so status polling is never blocked by a slow
+     answer; log dropped browser connections as one line, not a traceback.
 2. A single-page dashboard (`dashboard.html`) with a text box, a VOICE
    button (browser STT), and TTS playback of replies. Build/style it to the
-   user's taste — this is the fun part; ask what look they want.
+   user's taste — this is the fun part; ask what look they want. Show the
+   usage block in small type under each reply.
 
 Keep user-editable data (numbers, log, ticker items) in a separate small
 `data.js`-style file so the user can update content without touching code.
+
+### 3e. Phone channel (optional, e.g. Telegram)
+
+- The user creates the bot themselves (BotFather) and puts the token in an
+  env var or `.env` (mode 600). You never see or print the token.
+- Ask for `<your-telegram-user-id>` and allow-list only that ID.
+- **One token, one owner:** only one program may poll a bot token. Make
+  Jarvis the hub; other tools report to Jarvis over localhost
+  (`SECURITY.md` §5).
 
 ---
 
@@ -133,17 +182,20 @@ Keep user-editable data (numbers, log, ticker items) in a separate small
 
 For the confirmed stack, execute in this order, verifying each step:
 
-1. **Ollama** (if local brain): install → `ollama --version` → set model
-   path → pull model → test: `ollama run <model> "Say hello in one line."`
-2. **Bridge server**: create project folder (ask where), write server +
-   dashboard, start it, have the user open `http://127.0.0.1:<port>` and
-   send one message. Note: microphone access requires `http://localhost`,
-   not `file://`.
+1. **Model server** (if local brain): Ollama, or llama.cpp for MoE offload →
+   version check → set model path → pull model → one test prompt, and show
+   the user tokens/s.
+2. **Bridge server**: create project folder (ask where: `<your-jarvis-folder>`),
+   write server + dashboard, start it, have the user open
+   `http://127.0.0.1:<port>` and send one message. Microphone access requires
+   `http://localhost`, not `file://`.
 3. **System prompt**: copy `SYSTEM_PROMPT.md` template, fill in language,
    persona, and boundary answers from Phase 2, wire it into the bridge.
 4. **Voice**: enable browser STT/TTS in the dashboard; test a round trip.
 5. **Startup script**: a small script (`.cmd` / shell) that launches the
-   server, so the user starts Jarvis with one double-click.
+   server (and the model server, if any) with one double-click. Tests that
+   import the bridge must set the same env vars as this script, or they may
+   load a different (bigger) model.
 
 Stop here. This is the working v1. Ask the user to use it for a bit before
 adding anything else.
@@ -157,15 +209,27 @@ Follow the "read-only → write, one connector → two, verified → trusted" ru
 1. One **read-only MCP connector** relevant to the user's purpose
    (filesystem read, GitHub read, calendar read). Verify it.
 2. A **skill/instruction file** for their most common recurring task.
-3. **Memory**: embeddings + a local vector store for notes, if the user
+3. **Before any agent reads untrusted text** (web, mail, chat):
+   - isolate it (`scripts/wsl-isolation/` on Windows), run the acceptance
+     test, and show the user the PASS lines;
+   - give it read-only tools; every write goes through a human approval;
+   - mail: narrowest read-only OAuth scope, refresh token encrypted for the
+     OS user; tell the user that an unverified Google app in "Testing" status
+     must be re-approved every 7 days.
+4. **Memory**: embeddings + a local vector store for notes, if the user
    wants recall across sessions.
-4. First **write-capable** connector, drafts-only where possible (e.g.
+5. First **write-capable** connector, drafts-only where possible (e.g.
    email drafts, never auto-send).
-5. **Automation**: recurring jobs behind an approval queue — nothing fires
+6. **Automation**: recurring jobs behind an approval queue — nothing fires
    without the user confirming.
-6. Optional: vision model for screenshots/UI questions, wake-word or
+7. Optional: vision model for screenshots/UI questions, wake-word or
    clap-to-wake helper, niche tool MCPs (3D, video, DAW) — narrow scope,
    read-only first.
+8. **Secret scan before commits** if the user keeps their Jarvis in git
+   (`scripts/secret-scan/`).
+
+UI changes in later sessions: one change per round, keep a copy of the
+previous version for comparison, and respect the OS "reduce motion" setting.
 
 ---
 
@@ -174,4 +238,5 @@ Follow the "read-only → write, one connector → two, verified → trusted" ru
 Finish by generating for the user:
 - A short `README` in their Jarvis folder: how to start, stop, and edit it.
 - A "what we chose and why" summary (hardware tier, model, interface).
+- `REVERT.md`: every change made to their system and how to undo it.
 - The next three suggested steps from Phase 5, tailored to their answers.
